@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>JARVIS PRO</title>
+<style>
+:root{--rgb:0,200,255;--c:rgb(var(--rgb));--glow:rgba(var(--rgb),.55);--dim:rgba(var(--rgb),.14)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#000;color:#cfefff;font-family:'Segoe UI',system-ui,Roboto,sans-serif;min-height:100%}
+body{background:radial-gradient(ellipse at 50% 0%,rgba(var(--rgb),.12),transparent 55%),#000;padding-bottom:210px}
+button{font:inherit;color:inherit;cursor:pointer}
+#app{max-width:520px;margin:0 auto;padding:0 12px}
+/* mini bar */
+#miniBar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 4px 8px;background:rgba(0,0,0,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--dim)}
+.tg{flex:0 0 auto;border:1px solid var(--c);background:transparent;border-radius:20px;padding:6px 11px;font-size:11px;font-weight:700;letter-spacing:.8px;color:var(--c);transition:.2s}
+.tg.on{background:rgba(var(--rgb),.18);box-shadow:0 0 12px var(--glow),inset 0 0 8px var(--dim)}
+.tg.off{border-color:#555;color:#777;box-shadow:none;background:#111}
+#miniTxt{flex:1;font-size:10.5px;letter-spacing:.6px;text-align:right;line-height:1.2;color:var(--c);text-shadow:0 0 8px var(--glow)}
+#miniTxt.off{color:#777;text-shadow:none}
+#banner{margin:8px 0 0;min-height:34px;padding:8px 12px;border:1px solid var(--dim);border-left:3px solid var(--c);border-radius:8px;font-size:13px;background:rgba(var(--rgb),.06);color:#e6f8ff}
+.badges{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:12px 0 4px}
+.badge{font-size:10.5px;font-weight:700;letter-spacing:1.2px;padding:5px 12px;border-radius:14px;border:1px solid var(--c);color:var(--c);box-shadow:0 0 10px var(--dim)}
+.badge.red{border-color:#ff2d41;color:#ff6070;background:rgba(255,45,65,.12);animation:blink 1.4s infinite}
+.badge.warn{border-color:#ffb300;color:#ffc94d}
+@keyframes blink{50%{opacity:.45}}
+.modes{display:flex;gap:8px;margin:8px 0}
+.modes button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--dim);background:#080808;font-weight:600;letter-spacing:.5px}
+.modes button.act{border-color:var(--c);background:rgba(var(--rgb),.16);color:#fff;box-shadow:0 0 14px var(--glow)}
+/* reactor */
+.reactor{width:230px;height:230px;margin:8px auto 0;position:relative;filter:drop-shadow(0 0 18px var(--glow))}
+.reactor svg{width:100%;height:100%;overflow:visible}
+.r1{transform-origin:100px 100px;animation:spin 22s linear infinite}
+.r2{transform-origin:100px 100px;animation:spin 14s linear infinite reverse}
+.r3{transform-origin:100px 100px;animation:spin 40s linear infinite}
+.core{transform-origin:100px 100px;animation:pulse 2.4s ease-in-out infinite}
+.reactor.listening .core{animation-duration:1.1s}.reactor.listening .r1{animation-duration:9s}
+.reactor.speaking .core{animation-duration:.45s}.reactor.speaking .r2{animation-duration:4s}
+.reactor.off{filter:grayscale(1) brightness(.45) drop-shadow(none)}.reactor.off *{animation-play-state:paused}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{transform:scale(.92);opacity:.85}50%{transform:scale(1.08);opacity:1}}
+#stateTxt{text-align:center;font-size:12px;letter-spacing:2px;color:var(--c);margin:2px 0 12px;min-height:16px}
+/* cards */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{border:1px solid var(--dim);border-radius:14px;padding:12px;background:linear-gradient(160deg,rgba(var(--rgb),.09),rgba(0,0,0,.6));position:relative;overflow:hidden;min-height:112px}
+.card.wide{grid-column:1/-1}
+.card h4{margin:0 0 6px;font-size:10.5px;letter-spacing:2px;color:var(--c);font-weight:700}
+.big{font-size:30px;font-weight:300;letter-spacing:1px;text-shadow:0 0 14px var(--glow)}
+.sm{font-size:12px;color:#8fb7c7}
+.bar{height:8px;border-radius:6px;background:#10222a;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--c);box-shadow:0 0 10px var(--glow);width:0;transition:width .6s}
+.task{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(var(--rgb),.1);font-size:13.5px}
+.task.done span{text-decoration:line-through;opacity:.45}
+.task span{flex:1;word-break:break-word}
+.task button{background:none;border:0;color:#ff6a7a;font-size:16px;padding:2px 6px}
+.task input{accent-color:rgb(var(--rgb));width:17px;height:17px}
+.addrow{display:flex;gap:6px;margin-top:8px}
+.addrow input{flex:1}
+input[type=text],input[type=tel]{background:#050b0e;border:1px solid var(--dim);color:#e9fbff;border-radius:10px;padding:10px 12px;font-size:14px;outline:none;min-width:0}
+input[type=text]:focus,input[type=tel]:focus{border-color:var(--c);box-shadow:0 0 10px var(--dim)}
+.btn{background:rgba(var(--rgb),.14);border:1px solid var(--c);border-radius:10px;padding:9px 14px;font-weight:600;color:#fff;font-size:13px}
+.btn.red{background:rgba(255,45,65,.15);border-color:#ff2d41}
+.btn.grey{background:#111;border-color:#444;color:#aaa}
+.quick{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.quick .btn{flex:1 1 40%}
+/* chat */
+#chat{margin-top:12px;max-height:290px;overflow:auto;border:1px solid var(--dim);border-radius:14px;padding:10px;background:rgba(0,0,0,.5)}
+.chatHead{font-size:10.5px;letter-spacing:2px;color:var(--c);margin:14px 0 0}
+.m{max-width:86%;padding:8px 11px;margin:6px 0;border-radius:12px;font-size:13.5px;line-height:1.35;word-break:break-word}
+.m.b{margin-left:auto;background:#101c22;border:1px solid #1f3640}
+.m.j{background:rgba(var(--rgb),.13);border:1px solid var(--dim);color:#eaffff}
+/* dock */
+#dock{position:fixed;left:0;right:0;bottom:0;z-index:60;background:linear-gradient(transparent,#000 35%);padding:26px 12px calc(10px + env(safe-area-inset-bottom))}
+#dock .in{max-width:520px;margin:auto}
+#txtRow{display:flex;gap:8px}
+#txtRow input{flex:1}
+#mic{display:block;margin:10px auto 0;width:78px;height:78px;border-radius:50%;border:2px solid var(--c);background:radial-gradient(circle,rgba(var(--rgb),.35),rgba(var(--rgb),.06));box-shadow:0 0 24px var(--glow);position:relative}
+#mic svg{width:34px;height:34px;fill:#fff}
+#mic.live{animation:ring 1.1s infinite}
+@keyframes ring{0%{box-shadow:0 0 0 0 var(--glow)}100%{box-shadow:0 0 0 26px transparent}}
+/* overlays */
+.ov{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.94);display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+.ov.show{display:flex}
+.ov h2{letter-spacing:3px;font-weight:300;margin:6px 0;color:var(--c);text-shadow:0 0 14px var(--glow)}
+.ov p{max-width:340px;color:#a8d3e2;font-size:14px;line-height:1.5}
+.phrase{margin:10px 0;padding:12px 16px;border:1px dashed var(--c);border-radius:12px;font-size:17px;color:#fff}
+.dots{display:flex;gap:10px;margin:8px 0 14px}
+.dots i{width:14px;height:14px;border-radius:50%;border:1px solid var(--c)}
+.dots i.ok{background:var(--c);box-shadow:0 0 10px var(--glow)}
+#findOv{background:#000;z-index:200}
+#findOv.flash{background:#fff}
+#findOv.flash h2,#findOv.flash p{color:#000;text-shadow:none}
+.avatar{width:120px;height:120px;border-radius:50%;border:2px solid var(--c);display:flex;align-items:center;justify-content:center;font-size:48px;margin:10px;animation:ring 1.4s infinite;background:var(--dim)}
+.opts{display:flex;flex-direction:column;gap:8px;width:100%;max-width:360px;margin:10px 0}
+.opt{border:1px solid var(--dim);border-radius:12px;padding:11px;text-align:left;background:#071014;display:flex;gap:10px;align-items:center}
+.opt b{font-size:22px;color:var(--c);width:28px}
+#confirmBox{position:fixed;left:12px;right:12px;bottom:calc(200px + env(safe-area-inset-bottom));z-index:90;max-width:496px;margin:auto;padding:14px;border:1px solid var(--c);border-radius:14px;background:#02090c;box-shadow:0 0 24px var(--glow);display:none}
+#confirmBox.show{display:block}
+#confirmBox .row{display:flex;gap:8px;margin-top:10px}#confirmBox .row .btn{flex:1}
+#linkToast{display:none;margin-top:6px}#linkToast a{color:var(--c)}
+a{color:var(--c)}
+.small{font-size:11.5px;color:#6f98a6}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="miniBar">
+    <button class="tg off" id="tgApp">APP OFF</button>
+    <button class="tg on" id="tgTalk">TALK ON</button>
+    <div id="miniTxt" class="off">JARVIS OFF</div>
+  </div>
+  <div id="banner">JARVIS PRO ready, Boss.</div>
+  <div class="badges">
+    <span class="badge hidden" id="lockBadge">VOICE LOCKED TO BOSS ONLY</span>
+    <span class="badge red hidden" id="busyBadge">BUSY MODE ON</span>
+  </div>
+  <div class="modes">
+    <button id="mTalk" class="act">Matladu Mode</button>
+    <button id="mSilent">Silent Mode</button>
+  </div>
+  <div class="reactor off" id="reactor"><svg viewBox="0 0 200 200">
+    <defs><radialGradient id="cg"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="rgb(var(--rgb))" stop-opacity=".95"/><stop offset="1" stop-color="rgb(var(--rgb))" stop-opacity=".1"/></radialGradient></defs>
+    <circle class="r3" cx="100" cy="100" r="96" fill="none" stroke="rgb(var(--rgb))" stroke-width="1.5" stroke-dasharray="2 7" opacity=".7"/>
+    <g class="r1"><circle cx="100" cy="100" r="86" fill="none" stroke="rgb(var(--rgb))" stroke-width="3" stroke-dasharray="40 14 8 14" opacity=".85"/></g>
+    <g class="r2" id="coils"></g>
+    <circle cx="100" cy="100" r="58" fill="none" stroke="rgb(var(--rgb))" stroke-width="2" opacity=".8"/>
+    <circle cx="100" cy="100" r="44" fill="rgba(0,0,0,.7)" stroke="rgb(var(--rgb))" stroke-width="1.5"/>
+    <g class="core"><circle cx="100" cy="100" r="34" fill="url(#cg)"/><polygon points="100,78 119,111 81,111" fill="none" stroke="#fff" stroke-width="2.5" opacity=".9"/></g>
+  </svg></div>
+  <div id="stateTxt">STANDBY</div>
+
+  <div class="grid">
+    <div class="card" id="c-time"><h4>TIME &amp; DATE</h4><div class="big" id="tm">--:--</div><div class="sm" id="dt"></div><div class="sm">Badvel, Andhra Pradesh · IST</div><div class="sm" id="nextAl"></div></div>
+    <div class="card" id="c-battery"><h4>BATTERY</h4><div class="big" id="bt">--%</div><div class="bar"><i id="btBar"></i></div><div class="sm" id="btSt" style="margin-top:6px"></div></div>
+    <div class="card wide" id="c-weather"><h4>BADVEL WEATHER</h4><div style="display:flex;align-items:center;gap:14px"><div class="big" id="wT" style="font-size:38px">--°</div><div><div id="wC" style="font-size:15px">Loading…</div><div class="sm" id="wD"></div></div></div></div>
+    <div class="card wide" id="c-tasks"><h4>TASK LIST</h4><div id="taskList"></div><div class="addrow"><input type="text" id="taskIn" placeholder="New task…" maxlength="120"><button class="btn" id="taskAdd">Add Task</button></div></div>
+  </div>
+
+  <div class="quick">
+    <button class="btn red" id="findBtn">Find My Phone</button>
+    <button class="btn" id="busyBtn">Busy Mode</button>
+    <button class="btn grey" id="testIn">Test Incoming</button>
+    <button class="btn grey" id="retrain">Retrain Voice</button>
+  </div>
+  <div id="linkToast" class="sm"></div>
+
+  <div class="chatHead">COMMAND HISTORY</div>
+  <div id="chat"></div>
+  <p class="small" style="text-align:center;margin:10px 0 0">Say: “Hey Jarvis, time entha” · “weather” · “alarm pettu” · “call Amma” · “shirt chudu” · “colour red cheyyi” · “time remove cheyyi” · “malla pettu” · “Jarvis, phone ekkada” · “Busy Mode On”</p>
+</div>
+
+<div id="confirmBox"><div id="confirmQ" style="font-size:14.5px"></div><div class="row"><button class="btn" id="cYes">Yes / Ha</button><button class="btn grey" id="cNo">No</button></div></div>
+
+<div id="dock"><div class="in">
+  <div id="txtRow"><input type="text" id="txt" placeholder="Type a command, Boss…" autocomplete="off"><button class="btn" id="send">Send</button></div>
+  <button id="mic" aria-label="Mic"><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z"/></svg></button>
+</div></div>
+
+<!-- enrol -->
+<div class="ov" id="enrolOv">
+  <h2>VOICE LOCK SETUP</h2>
+  <p>Boss, nee voice ni Jarvis ki nerpinchali. Ee phrase ni 3 sarlu clear ga cheppu. Tarvata Jarvis Boss voice ki matrame spandistundi.</p>
+  <div class="phrase">“Hey Jarvis, Nenu Nee Boss ni”</div>
+  <div class="dots"><i id="d0"></i><i id="d1"></i><i id="d2"></i></div>
+  <div id="enrolMsg" class="sm" style="min-height:36px;margin-bottom:10px">Quiet place lo undi, mic ki daggaraga cheppu.</div>
+  <button class="btn" id="enrolBtn" style="padding:14px 26px;font-size:15px">Start Sample 1 of 3</button>
+</div>
+<!-- resume -->
+<div class="ov" id="tapOv"><h2>JARVIS PRO</h2><p>Mic and voice access kosam okka sari tap cheyyi, Boss.</p><button class="btn" id="tapBtn" style="padding:14px 28px;font-size:16px">ACTIVATE JARVIS</button></div>
+<!-- call -->
+<div class="ov" id="callOv"><div class="small">CALLING…</div><div class="avatar" id="callAv">A</div><h2 id="callName">Amma</h2><div id="callTimer" class="sm">Ringing…</div>
+  <div id="numRow" style="margin:12px 0;display:flex;gap:8px"><input type="tel" id="numIn" placeholder="Phone number save cheyyi"><button class="btn" id="numSave">Save</button></div>
+  <div style="display:flex;gap:10px;margin-top:8px"><a class="btn" id="dialA" href="#" style="text-decoration:none">Dial now</a><button class="btn red" id="callEnd">End</button></div></div>
+<!-- shopping -->
+<div class="ov" id="shopOv"><h2>OPTIONS</h2><div class="opts" id="shopOpts"></div><p id="shopQ">Konamantara Boss?</p><div style="display:flex;gap:8px"><button class="btn" id="shopHa">Ha</button><button class="btn grey" id="shopNo">Vaddu</button></div></div>
+<!-- instagram guide -->
+<div class="ov" id="igOv"><h2>STORY DELETE GUIDE</h2><div class="opts"><div class="opt"><b>1</b>Instagram lo nee profile picture / story circle meeda tap cheyyi</div><div class="opt"><b>2</b>Story open ayyaka kinda “More” (⋯ moodu chukkalu) nokku</div><div class="opt"><b>3</b>“Delete” nokku, malla confirm cheyyi. Nenu delete cheyyanu, nuvve cheyyali.</div></div><button class="btn" onclick="this.parentNode.classList.remove('show')">Done Boss</button></div>
+<!-- alarm -->
+<div class="ov" id="alOv"><h2>ALARM</h2><p id="alTxt">Lechey Boss!</p><div style="display:flex;gap:10px"><button class="btn red" id="alStop">STOP</button><button class="btn grey" id="alSnz">Snooze 5 min</button></div></div>
+<!-- find phone -->
+<div class="ov" id="findOv"><h2>NENU IKKADA UNNA BOSS!</h2><p>Phone ring avutundi. Aapadaniki “Jarvis, Aapu” anu leda STOP nokku.</p><button class="btn red" id="findStop" style="padding:18px 34px;font-size:18px">STOP</button></div>
+<!-- incoming simulator -->
+<div class="ov" id="inOv"><div class="small">INCOMING (TEST)</div><div class="avatar">?</div><h2>Unknown Caller</h2><p id="inTxt"></p><button class="btn" onclick="document.getElementById('inOv').classList.remove('show')">OK</button></div>
+
+<script>
+'use strict';
+/* ========= helpers / state ========= */
+const $=s=>document.querySelector(s);
+const LS={get(k,d){try{const v=localStorage.getItem('jp_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('jp_'+k,JSON.stringify(v))}catch(e){}}};
+const S={app:LS.get('app',false),talk:LS.get('talk',true),busy:LS.get('busy',false),hidden:LS.get('hidden',[]),theme:LS.get('theme','blue'),
+ tasks:LS.get('tasks',[]),alarms:LS.get('alarms',[]),voice:LS.get('voice',null),contacts:LS.get('contacts',{}),history:LS.get('history',[])};
+const THEMES={blue:[0,200,255],red:[255,45,65],green:[0,255,140],purple:[170,95,255],orange:[255,140,0],yellow:[255,225,0],pink:[255,80,180],white:[225,240,255]};
+const THEME_WORDS={blue:/blue|neela|nila/,red:/red|erra/,green:/green|pachha|aaku/,purple:/purple|violet|ooda/,orange:/orange|narinja/,yellow:/yellow|pasupu/,pink:/pink|gulabi/,white:/white|tella/};
+const CARDS={time:/time|samayam|date/,battery:/battery/,weather:/weather|vaatavaran/,tasks:/task|pani/};
+const WAKE=/\b(jarvis|jarvish|jervis|jarves|charvis|jarvas|jar vis)\b/;
+const YES=/\b(ha|haa|yes|yeah|avunu|avunandi|ok|okay|sare|confirm|pakka)\b/;
+const NO=/\b(no|vaddu|cancel|kadu|lidu|nahi)\b/;
+const MINF=12, NB=32;
+const norm=t=>t.toLowerCase().replace(/[^\p{L}\p{N}\s:.\-+*/()]/gu,' ').replace(/\s+/g,' ').trim();
+const IST=(o)=>new Intl.DateTimeFormat('en-IN',Object.assign({timeZone:'Asia/Kolkata'},o)).format(new Date());
+
+/* ========= UI ========= */
+function applyTheme(n){const c=THEMES[n]||THEMES.blue;S.theme=n;LS.set('theme',n);document.documentElement.style.setProperty('--rgb',c.join(','));updateMedia()}
+function setState(){const r=$('#reactor');r.className='reactor'+(!S.app?' off':speaking?' speaking':' listening');
+ $('#stateTxt').textContent=!S.app?'JARVIS OFFLINE':speaking?'SPEAKING':(Date.now()<awakeUntil?'AWAKE · LISTENING':'STANDBY · SAY "HEY JARVIS"');
+ $('#mic').classList.toggle('live',S.app&&!speaking)}
+function updateUI(){
+ const a=$('#tgApp');a.textContent=S.app?'APP ON':'APP OFF';a.className='tg '+(S.app?'on':'off');
+ const t=$('#tgTalk');t.textContent=S.talk?'TALK ON':'TALK OFF';t.className='tg '+(S.talk?'on':'off');
+ const m=$('#miniTxt');m.textContent=S.app?'JARVIS ON - Listening for Boss':'JARVIS OFF';m.className=S.app?'':'off';
+ $('#mTalk').classList.toggle('act',S.talk);$('#mSilent').classList.toggle('act',!S.talk);
+ $('#lockBadge').classList.toggle('hidden',!S.voice);$('#busyBadge').classList.toggle('hidden',!S.busy);
+ $('#busyBtn').textContent=S.busy?'Busy Mode: ON':'Busy Mode';
+ for(const k in CARDS)$('#c-'+k).classList.toggle('hidden',S.hidden.includes(k));
+ setState();updateMedia();
+}
+function toast(t){$('#banner').textContent=t}
+function addMsg(role,text,save=true){const d=document.createElement('div');d.className='m '+role;d.textContent=text;const c=$('#chat');c.appendChild(d);c.scrollTop=c.scrollHeight;
+ if(save){S.history.push({r:role,t:text});S.history=S.history.slice(-40);LS.set('history',S.history)}}
+function openUrl(u){const w=window.open(u,'_blank');if(!w){const l=$('#linkToast');l.style.display='block';l.innerHTML='Browser block chesindhi. <a href="'+u+'" target="_blank" rel="noopener">Ikkada tap cheyyi to open</a>'}}
+(function coils(){let h='';for(let i=0;i<10;i++)h+=`<rect x="95" y="30" width="10" height="20" rx="2" fill="rgba(var(--rgb),.55)" stroke="rgb(var(--rgb))" transform="rotate(${i*36} 100 100)"/>`;$('#coils').innerHTML=h})();
+
+/* ========= speech out ========= */
+let speaking=false,quietUntil=0,awakeUntil=0;
+function pickVoice(){const v=speechSynthesis.getVoices();return v.find(x=>/en-IN/i.test(x.lang))||v.find(x=>/te-IN/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null}
+function speak(text,loud){return new Promise(res=>{
+ if(!S.talk||!('speechSynthesis' in window)){res();return}
+ const u=new SpeechSynthesisUtterance(text);u.lang='en-IN';const v=pickVoice();if(v)u.voice=v;u.rate=1;u.pitch=.85;u.volume=1;
+ const done=()=>{speaking=false;quietUntil=Date.now()+800;setState();res()};
+ u.onstart=()=>{speaking=true;setState()};u.onend=done;u.onerror=done;speechSynthesis.speak(u)})}
+function jarvis(text,loud){addMsg('j',text);toast(text);updateMedia(text);return speak(text,loud)}
+if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
+
+/* ========= audio / mic / voiceprint ========= */
+let AC=null,micStream=null,an=null,frames=[],level=0;
+function ac(){if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}
+function pitch(buf,sr){const N=buf.length,minL=Math.floor(sr/400),maxL=Math.floor(sr/70);let e0=0;for(let i=0;i<N-maxL;i+=2)e0+=buf[i]*buf[i];if(!e0)return 0;let best=0,bl=0;
+ for(let l=minL;l<=maxL;l+=2){let s=0;for(let i=0;i<N-maxL;i+=2)s+=buf[i]*buf[i+l];if(s>best){best=s;bl=l}}return best/e0>0.45?sr/bl:0}
+function startAnalysis(){const fb=new Float32Array(an.frequencyBinCount),tb=new Float32Array(an.fftSize),sr=AC.sampleRate,bw=sr/an.fftSize,ed=[];
+ for(let i=0;i<=NB;i++)ed.push(Math.round(150*Math.pow(5000/150,i/NB)/bw));
+ setInterval(()=>{if(!an)return;an.getFloatTimeDomainData(tb);let e=0;for(let i=0;i<tb.length;i++)e+=tb[i]*tb[i];const rms=Math.sqrt(e/tb.length);level=rms;
+  if(rms>0.012){const f0=pitch(tb,sr);if(f0){an.getFloatFrequencyData(fb);const env=[];
+   for(let b=0;b<NB;b++){let s=0,c=0;for(let k=ed[b];k<Math.max(ed[b+1],ed[b]+1);k++){s+=Math.max(fb[k],-120);c++}env.push(s/c)}
+   const m=env.reduce((a,b)=>a+b,0)/NB;frames.push({t:Date.now(),env:env.map(x=>x-m),f0})}}
+  const cut=Date.now()-15000;while(frames.length&&frames[0].t<cut)frames.shift()},50)}
+async function ensureMic(){if(micStream)return true;try{
+ micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}});
+ const a=ac();an=a.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=0;a.createMediaStreamSource(micStream).connect(an);startAnalysis();return true}catch(e){toast('Mic permission kavali Boss. Browser settings lo allow cheyyi.');return false}}
+function mkPrint(from,to){const v=frames.filter(f=>f.t>=from&&f.t<=to);if(v.length<MINF)return null;const env=new Array(NB).fill(0);v.forEach(f=>f.env.forEach((x,i)=>env[i]+=x/v.length));
+ const p=v.map(f=>f.f0).sort((a,b)=>a-b);return{env,f0:p[p.length>>1],n:v.length}}
+function similarity(a,b){const n=NB;let ma=0,mb=0;for(let i=0;i<n;i++){ma+=a.env[i];mb+=b.env[i]}ma/=n;mb/=n;let nu=0,da=0,db=0;
+ for(let i=0;i<n;i++){const x=a.env[i]-ma,y=b.env[i]-mb;nu+=x*y;da+=x*x;db+=y*y}const r=nu/Math.sqrt(da*db||1);
+ const pp=Math.max(0,1-Math.abs(Math.log(a.f0/b.f0))/0.4);return .7*r+.3*pp}
+
+/* ========= enrolment ========= */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let samples=[];
+function enrolShow(){$('#enrolOv').classList.add('show');for(let i=0;i<3;i++)$('#d'+i).classList.toggle('ok',i<samples.length);
+ $('#enrolBtn').textContent='Start Sample '+(samples.length+1)+' of 3'}
+$('#enrolBtn').onclick=async()=>{
+ const btn=$('#enrolBtn');btn.disabled=true;if(!await ensureMic()){btn.disabled=false;return}
+ stopRec();const from=Date.now();$('#enrolMsg').textContent='Vintunnanu… ippudu cheppu Boss.';let heard='';
+ await new Promise(res=>{let r=null,fin=false;const end=()=>{if(fin)return;fin=true;try{r&&r.stop()}catch(e){}res()};
+  if(SR){r=new SR();r.lang='en-IN';r.interimResults=true;r.onresult=e=>{heard=[...e.results].map(x=>x[0].transcript).join(' ');if(e.results[e.results.length-1].isFinal)setTimeout(end,350)};r.onerror=end;r.onend=end;try{r.start()}catch(e){}}
+  setTimeout(end,6500)});
+ const p=mkPrint(from,Date.now());btn.disabled=false;
+ if(!p){$('#enrolMsg').textContent='Voice clear ga ledu. Konchem daggaraga, clear ga malla try cheyyi.';return}
+ samples.push(p);$('#enrolMsg').textContent='Sample '+samples.length+' ok'+(heard?' · vinnadi: “'+heard.slice(0,50)+'”':'');
+ if(samples.length<3){enrolShow();return}
+ const sims=[sim2(0,1),sim2(0,2),sim2(1,2)];const env=new Array(NB).fill(0);samples.forEach(s=>s.env.forEach((x,i)=>env[i]+=x/3));
+ const f0=samples.map(s=>s.f0).sort((a,b)=>a-b)[1];const thr=Math.min(.82,Math.max(.5,Math.min(...sims)-.12));
+ S.voice={env,f0,thr};LS.set('voice',S.voice);samples=[];enrolShow();$('#enrolOv').classList.remove('show');
+ updateUI();await setApp(true);await jarvis('Voice lock set ayindhi Boss. Ippudi nundi nee voice ki matrame vintanu. Cheppu Boss, em kavali?')};
+function sim2(i,j){return similarity(samples[i],samples[j])}
+
+/* ========= recognition ========= */
+let rec=null,recWanted=false,lastRes=Date.now(),lastSorry=0,pending=null,finding=false,ringing=null;
+function startRec(){if(!SR){toast('Ee browser lo Speech Recognition ledu. Chrome use cheyyi.');return}if(rec)return;
+ rec=new SR();rec.lang='en-IN';rec.continuous=true;rec.interimResults=false;rec.maxAlternatives=3;
+ rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)onHeard([...e.results[i]].map(a=>a.transcript))};
+ rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){recWanted=false;setApp(false);toast('Mic block ayindhi Boss. Allow cheyyi.')}};
+ rec.onend=()=>{rec=null;if(recWanted)setTimeout(startRec,250)};try{rec.start()}catch(e){rec=null}}
+function stopRec(){recWanted=false;if(rec){const r=rec;rec=null;r.onend=null;try{r.abort()}catch(e){}}}
+function onHeard(alts){const now=Date.now();const from=lastRes-500;lastRes=now;
+ if(speaking||now<quietUntil)return;
+ const all=alts.map(norm),t=all[0];if(!t)return;const hasWake=all.some(a=>WAKE.test(a));
+ const awake=now<awakeUntil||!!pending||finding||!!ringing;
+ if(!hasWake&&!awake)return;
+ const n=t.split(' ').length;let need=S.voice?S.voice.thr:0;
+ if(finding||ringing)need-=.15;else if(!hasWake)need-=.1;else if(n>4)need-=.06;
+ const p=mkPrint(from,now);
+ if(S.voice){if(!p){if(hasWake)jarvis('Boss, konchem clear ga malla cheppu.');return}
+  const sc=similarity(p,S.voice);console.log('voice score',sc.toFixed(2),'need',need.toFixed(2));
+  if(sc<need){if(now-lastSorry>3000){lastSorry=now;awakeUntil=0;jarvis('Sorry, Nuvvu Naa Boss kaadhu')}return}}
+ if(hasWake){const cmd=t.replace(/^.*?(jarvis|jarvish|jervis|jarves|charvis|jarvas|jar vis)\b[\s,.:]*/,'').trim();
+  if(cmd.length>2)handle(cmd,'voice');else{awakeUntil=now+10000;setState();jarvis('Cheppu Boss, vinnanu')}}
+ else{awakeUntil=Date.now()+8000;handle(t,'voice')}}
+
+async function setApp(on){S.app=on;LS.set('app',on);
+ if(on){if(!S.voice){S.app=false;enrolShow();updateUI();return}if(!await ensureMic()){S.app=false;LS.set('app',false);updateUI();return}
+  startMediaAudio();recWanted=true;startRec();keepAwake()}else{stopRec();releaseWake()}
+ updateUI()}
+function setTalk(on){S.talk=on;LS.set('talk',on);if(!on)speechSynthesis.cancel();updateUI();toast(on?'Matladu Mode ON':'Silent Mode ON - text matrame chupistanu')}
+$('#tgApp').onclick=()=>setApp(!S.app);$('#tgTalk').onclick=()=>setTalk(!S.talk);$('#mTalk').onclick=()=>setTalk(true);$('#mSilent').onclick=()=>setTalk(false);
+
+/* ========= persistent notification (media session) + wake lock ========= */
+let mAudio=null,wl=null;
+function silentWav(){const sr=8000,n=sr,b=new Uint8Array(44+n);const w=(o,s)=>[...s].forEach((c,i)=>b[o+i]=c.charCodeAt(0));const d=new DataView(b.buffer);
+ w(0,'RIFF');d.setUint32(4,36+n,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,sr,true);d.setUint32(28,sr,true);d.setUint16(32,1,true);d.setUint16(34,8,true);w(36,'data');d.setUint32(40,n,true);b.fill(128,44);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function startMediaAudio(){if(!mAudio){mAudio=new Audio(silentWav());mAudio.loop=true;mAudio.volume=.01}mAudio.play().catch(()=>{});
+ if('mediaSession' in navigator){const m=navigator.mediaSession;
+  m.setActionHandler('previoustrack',()=>setApp(!S.app));m.setActionHandler('nexttrack',()=>setTalk(!S.talk));
+  m.setActionHandler('play',()=>mAudio.play());m.setActionHandler('pause',()=>mAudio.play());m.setActionHandler('stop',()=>mAudio.play())}}
+function art(){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');const col=S.app?'rgb('+THEMES[S.theme]+')':'#666';x.fillStyle='#000';x.fillRect(0,0,128,128);
+ const g=x.createRadialGradient(64,64,4,64,64,50);g.addColorStop(0,'#fff');g.addColorStop(.5,col);g.addColorStop(1,'#000');x.fillStyle=g;x.beginPath();x.arc(64,64,50,0,7);x.fill();x.strokeStyle=col;x.lineWidth=4;x.beginPath();x.arc(64,64,58,0,7);x.stroke();return c.toDataURL()}
+function updateMedia(extra){if(!('mediaSession' in navigator)||typeof MediaMetadata==='undefined')return;
+ try{navigator.mediaSession.metadata=new MediaMetadata({title:S.app?'JARVIS ON - Listening for Boss':'JARVIS OFF',artist:'⏮ APP: '+(S.app?'ON':'OFF')+'   |   TALK: '+(S.talk?'ON':'OFF')+' ⏭',album:extra?String(extra).slice(0,60):'JARVIS PRO',artwork:[{src:art(),sizes:'128x128',type:'image/png'}]})}catch(e){}}
+async function keepAwake(){try{if('wakeLock' in navigator)wl=await navigator.wakeLock.request('screen')}catch(e){}}
+function releaseWake(){try{wl&&wl.release()}catch(e){}wl=null}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.app)keepAwake()});
+
+/* ========= siren / flash ========= */
+let sir=null,torchTrack=null,flashTimer=null,findTimer=null,vibTimer=null;
+function siren(kind){stopSiren();const a=ac(),g=a.createGain(),o=a.createOscillator(),l=a.createOscillator(),lg=a.createGain();const f=kind==='find';
+ g.gain.value=f?1:.6;o.type=f?'square':'sine';o.frequency.value=f?1000:880;l.frequency.value=f?3:0;lg.gain.value=f?450:0;l.connect(lg);lg.connect(o.frequency);o.connect(g);g.connect(a.destination);o.start();l.start();
+ sir={o,l,g,t:f?null:setInterval(()=>{g.gain.value=g.gain.value>0?0:.6},420)}}
+function stopSiren(){if(!sir)return;try{sir.o.stop();sir.l.stop()}catch(e){}clearInterval(sir.t);sir=null}
+async function torch(on){try{if(!torchTrack){const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});torchTrack=s.getVideoTracks()[0]}await torchTrack.applyConstraints({advanced:[{torch:on}]})}catch(e){}}
+async function startFind(){if(finding)return;finding=true;awakeUntil=Date.now()+3600000;$('#findOv').classList.add('show');siren('find');
+ let on=false;flashTimer=setInterval(()=>{on=!on;$('#findOv').classList.toggle('flash',on);torch(on)},450);
+ vibTimer=setInterval(()=>{try{navigator.vibrate&&navigator.vibrate([400,150,400])}catch(e){}},1200);
+ const loop=async()=>{if(!finding)return;speechSynthesis.cancel();const was=S.talk;S.talk=true;await speak('Nenu Ikkada Unna Boss!',true);S.talk=was;if(finding)findTimer=setTimeout(loop,1500)};loop()}
+function stopFind(){if(!finding)return;finding=false;clearInterval(flashTimer);clearInterval(vibTimer);clearTimeout(findTimer);stopSiren();speechSynthesis.cancel();torch(false);
+ if(torchTrack){try{torchTrack.stop()}catch(e){}torchTrack=null}$('#findOv').classList.remove('show','flash');awakeUntil=0;setState()}
+$('#findBtn').onclick=startFind;$('#findStop').onclick=()=>{stopFind();jarvis('Ok Boss, aapesa')};
+
+/* ========= alarms ========= */
+function saveAlarms(){LS.set('alarms',S.alarms);const n=S.alarms.slice().sort((a,b)=>a-b)[0];$('#nextAl').textContent=n?'Next alarm: '+new Date(n).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true}):''}
+function parseTime(t){const m=t.match(/(\d{1,2})(?:[:.\s](\d{2}))?\s*(am|pm|a m|p m)?/);if(!m)return null;let h=+m[1],mi=m[2]?+m[2]:0,ap=m[3]?m[3].replace(' ',''):null;if(h>24||mi>59)return null;
+ if(!ap){if(/saayantram|sayantram|evening|night|ratri/.test(t))ap='pm';else if(/udayam|morning|tellavaru/.test(t))ap='am'}
+ const now=new Date(),mk=hh=>{const d=new Date();d.setHours(hh,mi,0,0);if(d<=now)d.setDate(d.getDate()+1);return d};
+ const c=[];if(ap==='am')c.push(mk(h%12));else if(ap==='pm')c.push(mk(h%12+12));else if(h>=13||h===0)c.push(mk(h%24));else c.push(mk(h%12),mk(h%12+12));return c.sort((a,b)=>a-b)[0]}
+async function setAlarmFrom(t){const d=parseTime(t);if(!d){await jarvis('Time artham kaaledhu Boss. Udaharana: 6:30 am.');return false}
+ S.alarms.push(d.getTime());saveAlarms();await jarvis('Ok Boss, '+d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',hour12:true})+' ki alarm pettanu. Idhi app open lo unnappude mrogutundi.');return true}
+function ringAlarm(){if(ringing)return;ringing=true;awakeUntil=Date.now()+3600000;$('#alOv').classList.add('show');siren('alarm');
+ const loop=async()=>{if(!ringing)return;const w=S.talk;S.talk=true;speechSynthesis.cancel();await speak('Boss, alarm time ayindhi! Lechey Boss!');S.talk=w;if(ringing)setTimeout(loop,3500)};loop()}
+function stopAlarm(){ringing=null;stopSiren();speechSynthesis.cancel();$('#alOv').classList.remove('show');awakeUntil=0}
+$('#alStop').onclick=()=>{stopAlarm();jarvis('Ok Boss, alarm aapesa')};
+$('#alSnz').onclick=()=>{stopAlarm();S.alarms.push(Date.now()+300000);saveAlarms();jarvis('Ok Boss, 5 nimishala tarvata malla mogistanu')};
+setInterval(()=>{const now=Date.now(),due=S.alarms.filter(a=>a<=now);if(due.length){S.alarms=S.alarms.filter(a=>a>now);saveAlarms();if(!ringing)ringAlarm()}},1000);
+
+/* ========= confirm (voice + buttons) ========= */
+function ask(q,yes,no){pending={yes,no};awakeUntil=Date.now()+20000;$('#confirmQ').textContent=q;$('#confirmBox').classList.add('show');return jarvis(q)}
+function endPending(){pending=null;$('#confirmBox').classList.remove('show')}
+$('#cYes').onclick=()=>handle('yes','btn');$('#cNo').onclick=()=>handle('no','btn');
+
+/* ========= widgets: clock, battery, weather, tasks ========= */
+function tick(){$('#tm').textContent=IST({hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true});$('#dt').textContent=IST({weekday:'long',day:'numeric',month:'short',year:'numeric'})}
+setInterval(tick,1000);tick();
+function bat(b){const l=Math.round(b.level*100);$('#bt').textContent=l+'%';$('#btBar').style.width=l+'%';$('#btSt').textContent=b.charging?'Charging ⚡':'On battery'}
+if(navigator.getBattery)navigator.getBattery().then(b=>{bat(b);['levelchange','chargingchange'].forEach(e=>b.addEventListener(e,()=>bat(b)));window._bat=b});else{$('#bt').textContent='N/A';$('#btSt').textContent='Battery API ee browser lo ledu'}
+let WX=null;
+const WC={0:['Clear sky','aakasam clear ga undi'],1:['Mostly clear','daaralu clear ga undi'],2:['Partly cloudy','konchem meghalu unnayi'],3:['Overcast','meghavrutham ga undi'],45:['Fog','manchu kammesindi'],48:['Fog','manchu kammesindi'],51:['Light drizzle','chinna jallu padutundi'],53:['Drizzle','jallu padutundi'],55:['Heavy drizzle','jallu ekkuva ga undi'],61:['Light rain','chinna varsham undi'],63:['Rain','varsham padutundi'],65:['Heavy rain','bhari varsham undi'],80:['Showers','jallu varsham'],81:['Showers','jallu varsham'],82:['Heavy showers','bhari jallulu'],95:['Thunderstorm','pidugulu paduthunnayi'],96:['Thunderstorm','pidugulu paduthunnayi'],99:['Thunderstorm','pidugulu paduthunnayi']};
+async function weather(){try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=14.745&longitude=79.062&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FKolkata');
+ const j=await r.json(),c=j.current,w=WC[c.weather_code]||['Weather','vaatavaranam maaruthundi'];WX={t:Math.round(c.temperature_2m),c:w,h:c.relative_humidity_2m};
+ $('#wT').textContent=WX.t+'°C';$('#wC').textContent=w[0]+' · feels '+Math.round(c.apparent_temperature)+'°';
+ $('#wD').textContent='Humidity '+c.relative_humidity_2m+'% · Wind '+Math.round(c.wind_speed_10m)+' km/h · H '+Math.round(j.daily.temperature_2m_max[0])+'° L '+Math.round(j.daily.temperature_2m_min[0])+'° · Rain '+j.daily.precipitation_probability_max[0]+'%'}
+ catch(e){$('#wC').textContent='Weather load kaaledu (internet check cheyyi)'}}
+weather();setInterval(weather,900000);
+function renderTasks(){const l=$('#taskList');l.innerHTML='';if(!S.tasks.length)l.innerHTML='<div class="sm">Tasks levu Boss. Kinda add cheyyi.</div>';
+ S.tasks.forEach((t,i)=>{const d=document.createElement('div');d.className='task'+(t.d?' done':'');const c=document.createElement('input');c.type='checkbox';c.checked=t.d;c.onchange=()=>{t.d=c.checked;LS.set('tasks',S.tasks);renderTasks()};
+  const s=document.createElement('span');s.textContent=t.x;const x=document.createElement('button');x.textContent='✕';x.onclick=()=>{ask('Boss, pakka na? Confirm cheyyi - “'+t.x+'” delete cheyyala?',async()=>{endPending();S.tasks.splice(S.tasks.indexOf(t),1);LS.set('tasks',S.tasks);renderTasks();await jarvis('Ok Boss, chesanu')},()=>{endPending();jarvis('Sare Boss, cancel chesanu')})};
+  d.append(c,s,x);l.appendChild(d)})}
+function addTask(x){x=x.trim();if(!x)return;S.tasks.push({x,d:false});LS.set('tasks',S.tasks);renderTasks()}
+$('#taskAdd').onclick=()=>{const v=$('#taskIn').value;if(v.trim()){addTask(v);$('#taskIn').value='';jarvis('Task add chesanu Boss')}};
+$('#taskIn').onkeydown=e=>{if(e.key==='Enter')$('#taskAdd').click()};
+
+/* ========= busy mode ========= */
+const BUSY_MSG='Boss ippudu busy ga unnadu, tharuvatha call chesthadu';
+function setBusy(on){S.busy=on;LS.set('busy',on);updateUI()}
+$('#busyBtn').onclick=()=>handle(S.busy?'busy mode off':'busy mode on','btn');
+$('#testIn').onclick=()=>{$('#inTxt').textContent=S.busy?('Auto-reply: “'+BUSY_MSG+'”'):'Busy Mode OFF undi, auto-reply pampadu.';$('#inOv').classList.add('show');if(S.busy)jarvis(BUSY_MSG)};
+$('#retrain').onclick=()=>ask('Boss, pakka na? Voice lock malla train cheyyala? Confirm cheyyi',()=>{endPending();setApp(false);S.voice=null;LS.set('voice',null);samples=[];updateUI();enrolShow()},()=>{endPending();jarvis('Sare Boss')});
+
+/* ========= call / shop ========= */
+let callTimer=null;
+function showCall(name){const nm=name.charAt(0).toUpperCase()+name.slice(1),num=S.contacts[name.toLowerCase()];$('#callName').textContent=nm;$('#callAv').textContent=nm[0];$('#callOv').classList.add('show');
+ $('#numRow').classList.toggle('hidden',!!num);const a=$('#dialA');a.classList.toggle('hidden',!num);if(num)a.href='tel:'+num;$('#callTimer').textContent=num?'Ringing… '+num:'Number save cheyyi Boss';
+ $('#numSave').onclick=()=>{const v=$('#numIn').value.replace(/[^\d+]/g,'');if(v.length<5)return;S.contacts[name.toLowerCase()]=v;LS.set('contacts',S.contacts);showCall(name)};
+ clearTimeout(callTimer);if(num)callTimer=setTimeout(()=>{location.href='tel:'+num},1500)}
+$('#callEnd').onclick=()=>{clearTimeout(callTimer);$('#callOv').classList.remove('show')};
+const SHIRTS=[{n:'Navy Oxford Cotton Shirt',p:'approx ₹800-1,000',q:'navy oxford cotton shirt men'},{n:'White Linen Casual Shirt',p:'approx ₹1,000-1,300',q:'white linen casual shirt men'},{n:'Black Slim-Fit Party Shirt',p:'approx ₹1,200-1,600',q:'black slim fit party shirt men'}];
+function showShop(){const o=$('#shopOpts');o.innerHTML='';SHIRTS.forEach((s,i)=>{const d=document.createElement('div');d.className='opt';d.innerHTML='<b>'+(i+1)+'</b><div>'+s.n+'<div class="sm">'+s.p+'</div></div>';d.onclick=()=>handle(String(i+1),'btn');o.appendChild(d)});
+ $('#shopOv').classList.add('show');pending={yes:async()=>{pending={free:pickShirt};awakeUntil=Date.now()+20000;await jarvis('Edhi Boss? 1, 2 leka 3 cheppu.')},no:()=>{closeShop();jarvis('Sare Boss, vaddu ani cheppanu')}};awakeUntil=Date.now()+20000;
+ return jarvis('Nenu 3 options chupistunna Boss. Konamantara Boss?')}
+function closeShop(){$('#shopOv').classList.remove('show')}
+$('#shopHa').onclick=()=>handle('ha','btn');$('#shopNo').onclick=()=>handle('no','btn');
+function pickShirt(t){const m=t.match(/[123]|one|two|three|modati|rendo|moodo/);if(!m)return false;const k=m[0],i=/^(1|one|modati)$/.test(k)?0:/^(2|two|rendo)$/.test(k)?1:2;const s=SHIRTS[i];
+ ask('Boss, pakka na? Confirm cheyyi - “'+s.n+'” konalanukuntunnava? Nenu payment cheyyanu, store page matrame open chestanu.',async()=>{endPending();closeShop();openUrl('https://www.amazon.in/s?k='+encodeURIComponent(s.q));await jarvis('Done Boss. Store page open chesanu. Payment nuvve cheyyali.')},()=>{endPending();closeShop();jarvis('Sare Boss, konaledu')});return true}
+
+/* ========= command router ========= */
+const JOKES=['Boss, oka joke: computer ki fever vachindhi, endukante daaniki virus vachindhi!','Boss, WiFi ki password kavali ani adigithe, adhi cheppindi: nannu nammu, nenu connect avutha!','Boss, phone battery 1% ki vachinappudu nijamga manam kuda alert avutham kada!'];
+async function handle(raw,src){
+ const t=norm(raw);if(!t)return;addMsg('b',raw);
+ if(pending){const p=pending;
+  if(p.yes&&YES.test(t)){pending=null;$('#confirmBox').classList.remove('show');await p.yes(t);return}
+  if(p.no&&NO.test(t)){pending=null;$('#confirmBox').classList.remove('show');await p.no(t);return}
+  if(p.free){if(await p.free(t)){if(pending===p)pending=null;return}}
+  if(p.free&&!NO.test(t)){return jarvis('Boss, artham kaaledhu. Malla cheppu.')}
+  endPending();if(NO.test(t)){await jarvis('Sare Boss, cancel chesanu');return}}
+ if(/\b(aapu|stop|aapey|aapandi)\b/.test(t)){if(finding){stopFind();return jarvis('Ok Boss, aapesa')}if(ringing){stopAlarm();return jarvis('Ok Boss, alarm aapesa')}speechSynthesis.cancel();return jarvis('Ok Boss, aapesa')}
+ let m;
+ if(/busy/.test(t)&&/\b(on|off)\b/.test(t)){const on=/\bon\b/.test(t)&&!/\boff\b/.test(t);setBusy(on);return jarvis(on?'Ok Boss, Busy Mode on chesanu. Evaru call leda message chesina auto-reply istanu.':'Ok Boss, Busy Mode off chesanu')}
+ if(/phone ekkada|phone ekada|nenu ikkada unna|find my phone|where is my phone/.test(t)){return startFind()}
+ if(/insta/.test(t)&&/story/.test(t)&&/(delete|remove|theesey|teesey|tisey)/.test(t)){openUrl('https://www.instagram.com/');await jarvis('Instagram open chesanu Boss. Nee story circle meeda tap chesi nee story ki vellu.');
+  return ask('Boss, pakka na? Story delete cheyyala? Confirm cheyyi',async()=>{endPending();$('#igOv').classList.add('show');await jarvis('Sare Boss. Story lo kinda More button nokku, tarvata Delete nokku. Nenu delete cheyyanu, nuvve cheyyali.')},()=>{endPending();jarvis('Sare Boss, delete cheyyaledu')})}
+ if(/(colou?r|colour|rang|theme)/.test(t)){for(const k in THEME_WORDS)if(THEME_WORDS[k].test(t)){applyTheme(k);updateUI();return jarvis('Ok Boss, chesanu')}}
+ let hideV=/(remove|theeseyyi|teeseyyi|theesey|teesey|tisey|hide)/.test(t),showV=/(malla|show|chupinchu|pettu)/.test(t)&&!/alarm/.test(t);
+ const cardKey=Object.keys(CARDS).find(k=>CARDS[k].test(t));
+ if(/(?:task|pani)\s+(?:add|pettu|rayi|rayyi)\s*[:\-]?\s*(.+)/.test(t)||/add task\s*(.+)/.test(t)){const x=(t.match(/(?:task|pani)\s+(?:add|pettu|rayi|rayyi)\s*[:\-]?\s*(.+)/)||t.match(/add task\s*(.+)/))[1];addTask(x);return jarvis('Ok Boss, task add chesanu')}
+ if(hideV&&cardKey&&!/entha|enti/.test(t)){if(!S.hidden.includes(cardKey))S.hidden.push(cardKey);LS.set('hidden',S.hidden);updateUI();return jarvis('Ok Boss, chesanu')}
+ if(/malla pettu|malla chupinchu|\bshow\b/.test(t)&&(cardKey||/malla/.test(t))){const k=cardKey||S.hidden[S.hidden.length-1];if(k){S.hidden=S.hidden.filter(x=>x!==k);LS.set('hidden',S.hidden);updateUI();return jarvis('Ok Boss, chesanu')}return jarvis('Ok Boss, anni already chupistunnanu')}
+ if(/time entha|time enti|enta time|what time|samayam entha|time cheppu/.test(t)){return jarvis('Badvel lo ippudu time '+IST({hour:'numeric',minute:'2-digit',hour12:true})+' Boss')}
+ if(/\b(date|ee roju|tarikh)\b/.test(t)&&!/update/.test(t)){return jarvis('Ee roju '+IST({weekday:'long',day:'numeric',month:'long',year:'numeric'})+' Boss')}
+ if(/battery/.test(t)){const b=window._bat;return jarvis(b?'Battery '+Math.round(b.level*100)+' percent undi Boss'+(b.charging?', charging lo undi':''):'Ee browser lo battery info ledu Boss')}
+ if(/youtube/.test(t)){openUrl('http://youtube.com');return jarvis('Done Boss')}
+ if(/weather|vaatavaran|vana|varsham/.test(t)){S.hidden=S.hidden.filter(x=>x!=='weather');LS.set('hidden',S.hidden);updateUI();await weather();$('#c-weather').scrollIntoView({behavior:'smooth',block:'center'});
+  return jarvis(WX?'Badvel lo ippudu '+WX.t+' degrees Boss, '+WX.c[1]+'. Humidity '+WX.h+' percent.':'Weather load kaaledu Boss, internet check cheyyi')}
+ if(/alarm/.test(t)){if(/\d/.test(t))return setAlarmFrom(t);pending={free:async x=>{await setAlarmFrom(x);return true}};awakeUntil=Date.now()+20000;return jarvis('Em time ki alarm pettali Boss?')}
+ if((m=t.match(/call\s+(\w+)/))||/amma ki phone|phone chey/.test(t)){const nm=m?m[1]:'amma';if(nm==='me')return;showCall(nm);return jarvis('Calling '+nm+' Boss')}
+ if(/shirt|konali|konnali|buy|shopping/.test(t)){return showShop()}
+ if(/^(hi|hello|hey|namaste)\b|ela unnav|em chesthunnav|how are you/.test(t))return jarvis('Nenu bagunna Boss! Nuvvu ela unnav? Em kavali cheppu, nenu ready ga unna.');
+ if(/thank|dhanyavad|thanks/.test(t))return jarvis('Always ready Boss, idhi naa duty.');
+ if(/who are you|nuvvu evaru|nee peru|your name/.test(t))return jarvis('Nenu JARVIS PRO Boss, nee kosame pani chese personal assistant ni.');
+ if(/joke|bore|navvinchu/.test(t))return jarvis(JOKES[Math.floor(Math.random()*JOKES.length)]);
+ if(/good morning|subhodayam/.test(t))return jarvis('Good morning Boss! Ee roju mana plan em undi?');
+ if(/good night|subharatri/.test(t))return jarvis('Good night Boss. Haayiga padukondi, nenu paharaa istanu.');
+ if(/^[\d\s+\-*/().x]+$/.test(t)&&/\d\s*[+\-*/x]\s*\d/.test(t)){try{const v=Function('"use strict";return('+t.replace(/x/g,'*')+')')();return jarvis('Answer '+(Math.round(v*1e6)/1e6)+' Boss')}catch(e){}}
+ pending={yes:async()=>{endPending();openUrl('https://www.google.com/search?q='+encodeURIComponent(raw));await jarvis('Done Boss, Google lo search chesanu')},no:()=>{endPending();jarvis('Sare Boss')}};
+ awakeUntil=Date.now()+15000;$('#confirmQ').textContent='Google lo search cheyyala?';$('#confirmBox').classList.add('show');
+ return jarvis('Boss, adhi naaku inka artham kaaledhu. Google lo search cheyyala?')}
+
+/* ========= inputs ========= */
+$('#send').onclick=()=>{let v=$('#txt').value.trim();if(!v)return;$('#txt').value='';v=v.replace(/^\s*(hey\s+)?jarvis[\s,.:]*/i,'')||v;ac();handle(v,'text')};
+$('#txt').onkeydown=e=>{if(e.key==='Enter')$('#send').click()};
+$('#mic').onclick=async()=>{ac();if(!S.voice){enrolShow();return}if(!S.app)await setApp(true);if(!S.app)return;awakeUntil=Date.now()+10000;setState();jarvis('Cheppu Boss, vinnanu')};
+
+/* ========= boot ========= */
+(function boot(){
+ S.history.forEach(h=>addMsg(h.r,h.t,false));applyTheme(S.theme);renderTasks();saveAlarms();updateUI();
+ if(!SR)toast('Ee browser lo voice recognition ledu. Android Chrome use cheyyi.');
+ if(!S.voice){S.app=false;$('#enrolOv').classList.add('show');enrolShow();return}
+ const over=S.alarms.filter(a=>a<=Date.now()&&Date.now()-a<600000);S.alarms=S.alarms.filter(a=>a>Date.now());saveAlarms();
+ if(S.app){S.app=false;updateUI();$('#tapOv').classList.add('show');$('#tapBtn').onclick=async()=>{$('#tapOv').classList.remove('show');ac();await setApp(true);if(over.length)ringAlarm();else jarvis('Jarvis ready Boss. Cheppu, em kavali?')}}
+ else{updateMedia();if(over.length)ringAlarm()}
+})();
+</script>
+</body>
+</html>
